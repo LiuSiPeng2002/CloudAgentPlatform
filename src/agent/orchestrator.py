@@ -49,25 +49,44 @@ class AgentOrchestrator:
 
         async for event in self.graph.astream_events(initial_state, config=config, version="v2"):
             kind = event.get("event")
+            name = event.get("name", "")
 
             if kind == "on_chat_model_stream":
                 chunk = event.get("data", {}).get("chunk")
                 if chunk and hasattr(chunk, "content") and chunk.content:
                     yield {"type": "thinking", "delta": chunk.content}
 
-            elif kind == "on_tool_start":
-                yield {
-                    "type": "tool_call",
-                    "tool": event.get("name", "unknown"),
-                    "input": event.get("data", {}).get("input", {}),
-                }
+            # LangGraph v2 uses on_chain_start/end for tool_node (NOT on_tool_start/end)
+            elif kind == "on_chain_start" and name == "tool_node":
+                data = event.get("data", {})
+                inp = data.get("input", {})
+                messages = inp.get("messages", [])
+                # Get last AI message's tool calls
+                if messages:
+                    last_msg = messages[-1]
+                    tool_calls = getattr(last_msg, "tool_calls", None)
+                    if tool_calls:
+                        for tc in tool_calls:
+                            tc_name = tc.get("name", "?") if isinstance(tc, dict) else getattr(tc, "name", "?")
+                            tc_args = tc.get("args", {}) if isinstance(tc, dict) else getattr(tc, "args", {})
+                            yield {
+                                "type": "tool_call",
+                                "tool": tc_name,
+                                "input": tc_args,
+                            }
 
-            elif kind == "on_tool_end":
-                output = event.get("data", {}).get("output", "")
-                yield {
-                    "type": "tool_result",
-                    "tool": event.get("name", "unknown"),
-                    "output": str(output)[:500],
-                }
+            elif kind == "on_chain_end" and name == "tool_node":
+                data = event.get("data", {})
+                output = data.get("output", {})
+                messages = output.get("messages", [])
+                for msg in messages:
+                    msg_type = getattr(msg, "type", "") if hasattr(msg, "type") else msg.get("type", "")
+                    if msg_type == "tool" or hasattr(msg, "name"):
+                        content = getattr(msg, "content", "") if hasattr(msg, "content") else msg.get("content", "")
+                        yield {
+                            "type": "tool_result",
+                            "tool": getattr(msg, "name", "?") if hasattr(msg, "name") else msg.get("name", "?"),
+                            "output": str(content)[:800],
+                        }
 
         yield {"type": "run_completed", "status": "completed"}
