@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import time
 from typing import Any
 
@@ -31,16 +32,27 @@ class SandboxManager:
         self._active: dict[str, dict[str, Any]] = {}
         self._lock = asyncio.Lock()
 
+    async def _run_in_thread(self, fn, *args, **kwargs) -> Any:
+        """Run a blocking callable in a thread to avoid blocking the event loop."""
+        return await asyncio.to_thread(fn, *args, **kwargs)
+
     async def ensure_sandbox(self, task_id: str, image: str | None = None) -> dict[str, Any]:
         """Get or create a sandbox container for the given task."""
+        # Check-and-reserve under lock using a placeholder to prevent races
         async with self._lock:
             if task_id in self._active:
-                return self._active[task_id]
+                existing = self._active[task_id]
+                if existing["container"] is not None:
+                    return existing
+            else:
+                self._active[task_id] = {"container": None, "task_id": task_id}
 
+        # Lock released — create the container (blocking call offloaded to thread)
         image = image or SANDBOX_DEFAULTS["image"]
 
         try:
-            container = self._client.containers.run(
+            container = await self._run_in_thread(
+                self._client.containers.run,
                 image=image,
                 command="sleep infinity",
                 detach=True,
@@ -56,23 +68,35 @@ class SandboxManager:
                 labels={"cloud-agent-task": task_id},
             )
         except docker.errors.ImageNotFound:
+            async with self._lock:
+                self._active.pop(task_id, None)
             raise SandboxError(
                 f"Sandbox image '{image}' not found. "
                 "Build it with: docker build -f Dockerfile.sandbox -t cloud-agent/sandbox:latest ."
             )
 
-        # Wait for container to be running
+        # Wait for container to be running (offload reload calls to thread)
         for _ in range(30):
-            container.reload()
+            await self._run_in_thread(container.reload)
             if container.status == "running":
                 break
             await asyncio.sleep(0.5)
         else:
-            container.remove(force=True)
+            await self._run_in_thread(container.remove, force=True)
+            async with self._lock:
+                self._active.pop(task_id, None)
             raise SandboxError(f"Container for task {task_id} did not start in time")
 
         sandbox_info = {"container": container, "task_id": task_id}
+
+        # Replace placeholder (or pick up an entry someone else created) under lock
         async with self._lock:
+            existing = self._active.get(task_id)
+            if existing is not None and existing["container"] is not None:
+                # Another caller already created this sandbox; discard ours
+                await self._run_in_thread(container.stop, timeout=10)
+                await self._run_in_thread(container.remove, force=True)
+                return existing
             self._active[task_id] = sandbox_info
 
         logger.info("sandbox_created", task_id=task_id, container_id=container.id[:12])
@@ -93,7 +117,8 @@ class SandboxManager:
 
         start = time.monotonic()
         try:
-            exit_code, output_bytes = container.exec_run(
+            exit_code, output_bytes = await self._run_in_thread(
+                container.exec_run,
                 cmd=["bash", "-c", cmd],
                 environment=env or {},
                 workdir=workdir,
@@ -130,7 +155,8 @@ class SandboxManager:
         sandbox = await self.ensure_sandbox(task_id)
         container = sandbox["container"]
 
-        exit_code, output = container.exec_run(
+        exit_code, output = await self._run_in_thread(
+            container.exec_run,
             cmd=["cat", path],
             user="agent",
             workdir="/workspace",
@@ -145,10 +171,16 @@ class SandboxManager:
         sandbox = await self.ensure_sandbox(task_id)
         container = sandbox["container"]
 
-        # Create parent directories and write content
-        escaped_content = content.replace("\\", "\\\\").replace("'", "'\\''")
-        cmd = f"mkdir -p $(dirname '{path}') && printf '%s' '{escaped_content}' > '{path}'"
-        exit_code, _ = container.exec_run(
+        # Base64-encode content to safely pass any characters through the shell,
+        # and escape single-quotes in the path to prevent command injection.
+        encoded = base64.b64encode(content.encode()).decode()
+        safe_path = path.replace("'", "'\\''")
+        cmd = (
+            f"mkdir -p $(dirname '{safe_path}') && "
+            f"echo '{encoded}' | base64 -d > '{safe_path}'"
+        )
+        exit_code, _ = await self._run_in_thread(
+            container.exec_run,
             cmd=["bash", "-c", cmd],
             user="agent",
         )
@@ -163,9 +195,12 @@ class SandboxManager:
             return
 
         container = sandbox["container"]
+        if container is None:
+            return
+
         try:
-            container.stop(timeout=10)
-            container.remove(force=True)
+            await self._run_in_thread(container.stop, timeout=10)
+            await self._run_in_thread(container.remove, force=True)
             logger.info("sandbox_destroyed", task_id=task_id, container_id=container.id[:12])
         except NotFound:
             pass
