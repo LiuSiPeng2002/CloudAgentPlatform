@@ -1,7 +1,12 @@
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
+
+import httpx
+from openai import APITimeoutError, APIStatusError
+
 from src.llm.gateway import LLMGateway
 from src.shared.config import Settings
+from src.shared.exceptions import LLMError
 
 
 def _make_settings():
@@ -52,9 +57,10 @@ class TestLLMGateway:
         assert result["tool_calls"][0]["args"] == '{"cmd": "ls"}'
 
     async def test_retry_on_error(self, gateway):
+        req = httpx.Request("POST", "https://api.deepseek.com/v1/chat/completions")
         fail_twice = [
-            Exception("timeout"),
-            Exception("timeout"),
+            APITimeoutError(request=req),
+            APITimeoutError(request=req),
             MagicMock(choices=[MagicMock(message=MagicMock(content="ok", tool_calls=None))], usage=MagicMock(total_tokens=5)),
         ]
         with patch.object(gateway._client.chat.completions, "create", new=AsyncMock(side_effect=fail_twice)):
@@ -64,12 +70,24 @@ class TestLLMGateway:
         assert result["content"] == "ok"
 
     async def test_max_retries_exceeded(self, gateway):
-        with patch.object(gateway._client.chat.completions, "create", new=AsyncMock(side_effect=Exception("timeout"))):
-            with pytest.raises(Exception):
+        req = httpx.Request("POST", "https://api.deepseek.com/v1/chat/completions")
+        with patch.object(gateway._client.chat.completions, "create", new=AsyncMock(side_effect=APITimeoutError(request=req))):
+            with pytest.raises(LLMError):
                 await gateway.chat(
                     messages=[{"role": "user", "content": "hi"}],
                     max_retries=1,
                 )
+
+    async def test_non_transient_4xx_no_retry(self, gateway):
+        req = httpx.Request("POST", "https://api.deepseek.com/v1/chat/completions")
+        resp = httpx.Response(400, request=req)
+        with patch.object(gateway._client.chat.completions, "create", new=AsyncMock(side_effect=APIStatusError("Bad Request", response=resp, body=None))):
+            with pytest.raises(LLMError) as exc_info:
+                await gateway.chat(
+                    messages=[{"role": "user", "content": "hi"}],
+                    max_retries=3,
+                )
+        assert "status 400" in str(exc_info.value)
 
     async def test_stream_chat_yields_chunks(self, gateway):
         class MockStream:

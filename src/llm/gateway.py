@@ -1,9 +1,10 @@
 import asyncio
 from typing import Any, AsyncIterator
 
-from openai import AsyncOpenAI
+from openai import APIStatusError, APIConnectionError, APITimeoutError, AsyncOpenAI
 
 from src.shared.config import Settings
+from src.shared.exceptions import LLMError
 
 
 class LLMGateway:
@@ -65,14 +66,22 @@ class LLMGateway:
 
                 return result
 
-            except Exception as e:
-                last_error = e
-                if attempt < max_retries - 1:
-                    await asyncio.sleep(2 ** attempt)
+            except APIStatusError as e:
+                # Retry only on rate limit (429) and server errors (5xx).
+                # Non-transient 4xx errors propagate immediately.
+                if e.status_code == 429 or e.status_code >= 500:
+                    last_error = e
                 else:
-                    raise Exception(f"LLM call failed after {max_retries} attempts: {last_error}") from last_error
+                    raise LLMError(f"LLM call failed with status {e.status_code}: {e}") from e
+            except (APITimeoutError, APIConnectionError) as e:
+                last_error = e
+            except Exception as e:
+                raise LLMError(f"LLM call failed: {e}") from e
 
-        raise Exception(f"LLM call failed: {last_error}")
+            if attempt < max_retries - 1:
+                await asyncio.sleep(2 ** attempt)
+
+        raise LLMError(f"LLM call failed after {max_retries} attempts: {last_error}") from last_error
 
     async def stream_chat(
         self,
