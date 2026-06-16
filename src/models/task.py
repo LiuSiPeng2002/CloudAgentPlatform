@@ -20,8 +20,15 @@ class Task(Base, UUIDMixin, TimestampMixin):
     priority: Mapped[int] = mapped_column(Integer, default=0)
     max_iterations: Mapped[int] = mapped_column(Integer, default=50)
     timeout_seconds: Mapped[int] = mapped_column(Integer, default=600)
+    # Points to the currently active AgentRun. No FK to avoid circular dependency
+    # during insert (Task and AgentRun reference each other).
     current_run_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
 
-    runs = relationship("AgentRun", back_populates="task", order_by="AgentRun.created_at")
+    runs = relationship(
+        "AgentRun",
+        back_populates="task",
+        cascade="all, delete-orphan",
+        order_by="AgentRun.created_at",
+    )

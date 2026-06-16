@@ -32,5 +32,9 @@ class AgentRun(Base, UUIDMixin, TimestampMixin):
     )
 
     task = relationship("Task", back_populates="runs")
-    tool_calls = relationship("ToolCall", back_populates="agent_run")
-    sandbox = relationship("Sandbox", back_populates="agent_run", uselist=False)
+    tool_calls = relationship(
+        "ToolCall", back_populates="agent_run", cascade="all, delete-orphan"
+    )
+    sandbox = relationship(
+        "Sandbox", back_populates="agent_run", uselist=False, cascade="all, delete-orphan"
+    )
