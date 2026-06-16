@@ -1,13 +1,15 @@
 import uuid
+
 import structlog
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
+from src.agent.orchestrator import AgentOrchestrator
+from src.sandbox.manager import SandboxManager
 from src.services.task_service import TaskService
 from src.shared.database import async_session
 from src.shared.types import TaskStatus
-from src.tools.registry import ToolRegistry
 from src.tools.builtin import BUILTIN_TOOLS
-from src.sandbox.manager import SandboxManager
-from src.agent.orchestrator import AgentOrchestrator
+from src.tools.registry import ToolRegistry
 
 logger = structlog.get_logger(__name__)
 ws_router = APIRouter(tags=["streaming"])
@@ -24,7 +26,8 @@ async def task_stream(websocket: WebSocket, task_id: uuid.UUID):
             try:
                 task = await service.get_task(task_id)
                 if task.status != TaskStatus.PENDING:
-                    await websocket.send_json({"type": "error", "message": f"Task is {task.status.value}, cannot stream"})
+                    msg = f"Task is {task.status.value}, cannot stream"
+                    await websocket.send_json({"type": "error", "message": msg})
                     await websocket.close()
                     return
             except Exception:
@@ -42,10 +45,18 @@ async def task_stream(websocket: WebSocket, task_id: uuid.UUID):
             service = TaskService(db)
             run = await service.create_agent_run(task_id)
 
-        await websocket.send_json({"type": "run_started", "run_id": str(run.id), "timestamp": run.created_at.isoformat()})
+        await websocket.send_json({
+            "type": "run_started",
+            "run_id": str(run.id),
+            "timestamp": run.created_at.isoformat(),
+        })
 
         try:
-            async for event in orchestrator.run_stream(task_id=str(task_id), prompt=task.prompt, max_iterations=task.max_iterations):
+            async for event in orchestrator.run_stream(
+                task_id=str(task_id),
+                prompt=task.prompt,
+                max_iterations=task.max_iterations,
+            ):
                 await websocket.send_json(event)
 
             async with async_session() as db:

@@ -1,6 +1,6 @@
 import structlog
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import AIMessage, SystemMessage
+from langchain_openai import ChatOpenAI
 
 from src.agent.state import AgentState
 from src.agent.system_prompt import SYSTEM_PROMPT

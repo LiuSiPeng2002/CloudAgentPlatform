@@ -77,7 +77,7 @@ Docker Compose 会启动：
 
 ```bash
 # LLM
-DEEPSEEK_API_KEY=sk-8bd53826e2694c37988acb3af30b3db0
+DEEPSEEK_API_KEY=sk-your-key-here
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=deepseek-v4-pro          # 主模型，可用 deepseek-v4-flash
 

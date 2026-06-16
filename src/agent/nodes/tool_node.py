@@ -1,4 +1,5 @@
 import time
+
 import structlog
 from langchain_core.messages import ToolMessage
 
@@ -32,7 +33,7 @@ async def tool_node(state: AgentState) -> dict:
         try:
             result = await tool_registry.execute(tool_name, sandbox, state["task_id"], **tool_args)
             output = result.output if result.success else f"Error: {result.error or result.output}"
-        except KeyError as e:
+        except KeyError:
             output = f"Tool '{tool_name}' not found. Available: {list(tool_registry._tools.keys())}"
             logger.error("tool_not_found", tool_name=tool_name)
         except Exception as e:

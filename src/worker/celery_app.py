@@ -1,4 +1,5 @@
 from celery import Celery
+
 from src.shared.config import settings
 
 celery_app = Celery("cloud_agent", broker=settings.redis_url, backend=settings.redis_url)

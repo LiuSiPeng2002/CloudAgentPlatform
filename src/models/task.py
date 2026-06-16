@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.shared.types import TaskStatus
 
-from .base import UUIDMixin, TimestampMixin, Base
+from .base import Base, TimestampMixin, UUIDMixin
 
 
 class Task(Base, UUIDMixin, TimestampMixin):

@@ -1,5 +1,5 @@
 from .base import BaseTool
-from .result import ToolResult
 from .registry import ToolRegistry
+from .result import ToolResult
 
 __all__ = ["BaseTool", "ToolResult", "ToolRegistry"]

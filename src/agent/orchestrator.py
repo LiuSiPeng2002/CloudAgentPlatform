@@ -1,13 +1,13 @@
-import structlog
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
+import structlog
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from src.agent.state import AgentState
 from src.agent.graph import build_agent_graph
+from src.agent.state import AgentState
 from src.agent.system_prompt import SYSTEM_PROMPT
-from src.tools.registry import ToolRegistry
 from src.sandbox.manager import SandboxManager
+from src.tools.registry import ToolRegistry
 
 logger = structlog.get_logger(__name__)
 

@@ -1,3 +1,4 @@
+# ruff: noqa: E501  — system prompt is natural language text
 SYSTEM_PROMPT = """You are an autonomous AI agent running on the Cloud Agent Platform.
 Your goal is to complete the user's task by reasoning step-by-step and using available tools.
 

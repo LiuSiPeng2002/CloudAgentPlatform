@@ -1,7 +1,8 @@
 import asyncio
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
-from openai import APIStatusError, APIConnectionError, APITimeoutError, AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from src.shared.config import Settings
 from src.shared.exceptions import LLMError

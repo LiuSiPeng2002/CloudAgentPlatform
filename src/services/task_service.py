@@ -1,11 +1,13 @@
 import uuid
+from datetime import UTC, datetime
+
 import structlog
-from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.models import Task, AgentRun
-from src.shared.types import TaskStatus, RunStatus
+
+from src.models import AgentRun, Task
 from src.shared.exceptions import TaskNotFoundError
+from src.shared.types import RunStatus, TaskStatus
 
 logger = structlog.get_logger(__name__)
 
@@ -61,7 +63,7 @@ class TaskService:
         task = await self.get_task(task_id)
         if task.status in (TaskStatus.PENDING, TaskStatus.RUNNING):
             task.status = TaskStatus.CANCELLED
-            task.updated_at = datetime.now(timezone.utc)
+            task.updated_at = datetime.now(UTC)
             await self.db.commit()
             logger.info("task_cancelled", task_id=str(task_id))
         return task
@@ -86,7 +88,7 @@ class TaskService:
         if run is None:
             raise TaskNotFoundError(f"AgentRun {run_id} not found")
         run.tokens_used = tokens_used
-        run.completed_at = datetime.now(timezone.utc)
+        run.completed_at = datetime.now(UTC)
         if error_message:
             run.status = RunStatus.FAILED
             run.error_message = error_message

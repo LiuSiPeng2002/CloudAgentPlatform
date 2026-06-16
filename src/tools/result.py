@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 MAX_OUTPUT_CHARS = 20_000
 

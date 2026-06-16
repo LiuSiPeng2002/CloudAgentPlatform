@@ -1,7 +1,9 @@
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.server.dependencies import get_db
 from src.services.task_service import TaskService
 from src.shared.exceptions import TaskNotFoundError

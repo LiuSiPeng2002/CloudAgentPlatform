@@ -1,13 +1,15 @@
-import uuid
 import asyncio
+import uuid
+
 import structlog
-from src.worker.celery_app import celery_app
-from src.shared.database import async_session
-from src.services.task_service import TaskService
-from src.tools.registry import ToolRegistry
-from src.tools.builtin import BUILTIN_TOOLS
-from src.sandbox.manager import SandboxManager
+
 from src.agent.orchestrator import AgentOrchestrator
+from src.sandbox.manager import SandboxManager
+from src.services.task_service import TaskService
+from src.shared.database import async_session
+from src.tools.builtin import BUILTIN_TOOLS
+from src.tools.registry import ToolRegistry
+from src.worker.celery_app import celery_app
 
 logger = structlog.get_logger(__name__)
 

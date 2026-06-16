@@ -5,7 +5,7 @@ from typing import Any
 
 import docker
 import structlog
-from docker.errors import NotFound, DockerException
+from docker.errors import DockerException, NotFound
 
 from src.shared.exceptions import SandboxError
 
