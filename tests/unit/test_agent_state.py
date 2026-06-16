@@ -15,8 +15,8 @@ class TestAgentState:
             timeout_seconds=600,
             artifacts=[],
             final_summary=None,
-            _tool_registry=None,
-            _sandbox=None,
+            
+            
         )
         assert state["task_id"] == "task-1"
         assert state["iteration"] == 0
@@ -30,7 +30,7 @@ class TestAgentState:
             iteration=0, tokens_used=0, tool_calls_total=0,
             max_iterations=50, timeout_seconds=600,
             artifacts=[], final_summary=None,
-            _tool_registry=None, _sandbox=None,
+             
         )
         new_state = {**state, "messages": [AIMessage(content="Hello!")]}
         # add_messages reduces to just the new message in this test

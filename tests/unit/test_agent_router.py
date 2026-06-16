@@ -19,8 +19,8 @@ def _make_state(iteration=0, max_iterations=50, tool_calls=None):
         timeout_seconds=600,
         artifacts=[],
         final_summary=None,
-        _tool_registry=None,
-        _sandbox=None,
+        
+        
     )
 
 

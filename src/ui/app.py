@@ -55,10 +55,10 @@ async def run_agent_stream(prompt: str, max_iterations: int = 15):
                 status += f"❌ **错误**: {event.get('message', '')}\n"
                 yield status, thinking, tools, result
 
-        # Extract final summary
-        final_state = await orchestrator.graph.aget_state({"configurable": {"thread_id": task_id}})
-        if final_state and final_state.values:
-            messages = final_state.values.get("messages", [])
+        # Extract final result from agent messages via checkpointer
+        state = orchestrator.graph.get_state({"configurable": {"thread_id": task_id}})
+        if state and state.values:
+            messages = state.values.get("messages", [])
             for msg in reversed(messages):
                 content = getattr(msg, "content", None)
                 has_tools = getattr(msg, "tool_calls", None) or getattr(msg, "additional_kwargs", {}).get("tool_calls")

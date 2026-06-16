@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, TypedDict
 
 from langchain_core.messages import BaseMessage
 from langgraph.graph.message import add_messages
@@ -16,5 +16,3 @@ class AgentState(TypedDict):
     timeout_seconds: int
     artifacts: list[dict]
     final_summary: str | None
-    _tool_registry: Any
-    _sandbox: Any

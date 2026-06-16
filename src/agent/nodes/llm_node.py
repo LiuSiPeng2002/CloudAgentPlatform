@@ -4,6 +4,7 @@ from langchain_openai import ChatOpenAI
 
 from src.agent.state import AgentState
 from src.agent.system_prompt import SYSTEM_PROMPT
+from src.agent.context import tool_registry_ctx
 from src.shared.config import settings
 
 logger = structlog.get_logger(__name__)
@@ -20,7 +21,7 @@ def _build_llm():
 
 
 async def llm_node(state: AgentState) -> dict:
-    tool_registry = state.get("_tool_registry")
+    tool_registry = tool_registry_ctx.get()
     llm = _build_llm()
 
     if tool_registry:

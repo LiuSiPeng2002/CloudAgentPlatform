@@ -4,6 +4,7 @@ import structlog
 from langchain_core.messages import ToolMessage
 
 from src.agent.state import AgentState
+from src.agent.context import tool_registry_ctx, sandbox_ctx
 
 logger = structlog.get_logger(__name__)
 
@@ -11,8 +12,8 @@ logger = structlog.get_logger(__name__)
 async def tool_node(state: AgentState) -> dict:
     last_message = state["messages"][-1]
     tool_calls = last_message.tool_calls
-    tool_registry = state.get("_tool_registry")
-    sandbox = state.get("_sandbox")
+    tool_registry = tool_registry_ctx.get()
+    sandbox = sandbox_ctx.get()
 
     if not tool_calls:
         return {"messages": []}
