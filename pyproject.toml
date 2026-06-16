@@ -19,6 +19,7 @@ dependencies = [
     "structlog>=24.4",
     "pydantic-settings>=2.7",
     "httpx>=0.28",
+    "aiosqlite>=0.22.1",
 ]
 
 [project.optional-dependencies]

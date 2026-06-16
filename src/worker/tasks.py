@@ -5,6 +5,7 @@ import structlog
 
 from src.agent.orchestrator import AgentOrchestrator
 from src.sandbox.manager import SandboxManager
+from src.sandbox.local import LocalSandbox
 from src.services.task_service import TaskService
 from src.shared.database import async_session
 from src.tools.builtin import BUILTIN_TOOLS
@@ -29,7 +30,14 @@ def run_agent_task(self, task_id: str, prompt: str, max_iterations: int = 50):
             svc = TaskService(db)
             run = await svc.create_agent_run(tuid)
 
-        sandbox = SandboxManager()
+        # Try Docker sandbox first, fall back to local
+        try:
+            sandbox = SandboxManager()
+            sandbox._client.ping()
+        except Exception:
+            logger.warning("docker_unavailable", task_id=task_id, exc_info=False)
+            sandbox = LocalSandbox()
+
         registry = _get_registry()
         orch = AgentOrchestrator(registry, sandbox)
 

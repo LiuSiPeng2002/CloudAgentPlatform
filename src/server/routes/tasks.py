@@ -34,7 +34,7 @@ async def create_task(req: TaskCreateRequest, db: AsyncSession = Depends(get_db)
     )
     return {
         "task_id": str(task.id),
-        "status": task.status.value,
+        "status": task.status,
         "created_at": task.created_at.isoformat(),
     }
 
@@ -53,7 +53,7 @@ async def list_tasks(
             {
                 "task_id": str(t.id),
                 "prompt": t.prompt[:200],
-                "status": t.status.value,
+                "status": t.status,
                 "priority": t.priority,
                 "created_at": t.created_at.isoformat(),
                 "updated_at": t.updated_at.isoformat(),
@@ -74,7 +74,7 @@ async def get_task(task_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     return {
         "task_id": str(task.id),
         "prompt": task.prompt,
-        "status": task.status.value,
+        "status": task.status,
         "priority": task.priority,
         "max_iterations": task.max_iterations,
         "timeout_seconds": task.timeout_seconds,
@@ -91,4 +91,4 @@ async def cancel_task(task_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
         task = await service.cancel_task(task_id)
     except TaskNotFoundError:
         raise HTTPException(status_code=404, detail="Task not found")
-    return {"task_id": str(task.id), "status": task.status.value}
+    return {"task_id": str(task.id), "status": task.status}
