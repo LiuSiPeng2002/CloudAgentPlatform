@@ -3,10 +3,13 @@ import base64
 import time
 from typing import Any
 
+import os
+
 import docker
 import structlog
 from docker.errors import DockerException, NotFound
 
+from src.shared.config import settings
 from src.shared.exceptions import SandboxError
 
 logger = structlog.get_logger(__name__)
@@ -26,6 +29,10 @@ class SandboxManager:
 
     def __init__(self):
         try:
+            # Use DOCKER_HOST from settings if set, fall back to env
+            docker_host = settings.docker_host
+            if docker_host and docker_host != "unix:///var/run/docker.sock":
+                os.environ.setdefault("DOCKER_HOST", docker_host)
             self._client = docker.from_env()
         except DockerException as e:
             raise SandboxError(f"Cannot connect to Docker daemon: {e}") from e

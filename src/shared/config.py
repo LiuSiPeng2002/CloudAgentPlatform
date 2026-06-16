@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # Redis
     redis_url: str = "redis://localhost:6379/0"
 
+    # Docker (remote daemon on VM)
+    docker_host: str = "unix:///var/run/docker.sock"
+
     # MinIO
     minio_endpoint: str = "localhost:9000"
     minio_access_key: SecretStr = SecretStr("minioadmin")
