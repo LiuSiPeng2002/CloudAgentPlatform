@@ -23,7 +23,8 @@ def create_app() -> FastAPI:
     from .routes import tasks_router, ws_router
 
     app.include_router(tasks_router, prefix="/api/v1")
-    app.include_router(ws_router, prefix="/api/v1")
+    if ws_router is not None:
+        app.include_router(ws_router, prefix="/api/v1")
 
     @app.get("/health")
     async def health():
