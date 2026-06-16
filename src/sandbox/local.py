@@ -2,6 +2,7 @@
 Used for development when Docker sandbox is unavailable."""
 
 import asyncio
+import locale
 import os
 import tempfile
 import time
@@ -43,10 +44,18 @@ class LocalSandbox:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
                 cwd=cwd,
-                env={**os.environ, **(env or {})},
+                env={
+                    **os.environ,
+                    "PYTHONIOENCODING": "utf-8",
+                    "LANG": "en_US.UTF-8",
+                    "LC_ALL": "en_US.UTF-8",
+                    **(env or {}),
+                },
             )
             stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-            output = stdout.decode("utf-8", errors="replace")
+            # Use system encoding (e.g. GBK on Chinese Windows) for correct output
+            sys_enc = locale.getpreferredencoding()
+            output = stdout.decode(sys_enc, errors="replace")
 
             if len(output) > MAX_OUTPUT:
                 truncated = len(output) - MAX_OUTPUT
