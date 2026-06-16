@@ -16,6 +16,7 @@ class TestSettings:
         settings = Settings()
         assert settings.deepseek_model == "deepseek-v4-flash"
 
-    def test_missing_api_key_raises(self):
+    def test_missing_api_key_raises(self, monkeypatch):
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
         with pytest.raises(Exception):
             Settings(_env_file=None)

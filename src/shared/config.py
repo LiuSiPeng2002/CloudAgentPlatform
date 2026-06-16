@@ -25,3 +25,6 @@ class Settings(BaseSettings):
     minio_secret_key: str = "minioadmin"
     minio_bucket: str = "agent-artifacts"
     minio_secure: bool = False
+
+
+settings = Settings()
