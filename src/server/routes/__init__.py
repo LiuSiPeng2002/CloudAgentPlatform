@@ -1,6 +1,4 @@
 from .tasks import tasks_router
-
-# ws_router will be imported after Task 14 creates it
-ws_router = None
+from .ws import ws_router
 
 __all__ = ["tasks_router", "ws_router"]
