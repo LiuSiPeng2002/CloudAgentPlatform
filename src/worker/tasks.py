@@ -30,13 +30,8 @@ def run_agent_task(self, task_id: str, prompt: str, max_iterations: int = 50):
             svc = TaskService(db)
             run = await svc.create_agent_run(tuid)
 
-        # Try Docker sandbox first, fall back to local
-        try:
-            sandbox = SandboxManager()
-            sandbox._client.ping()
-        except Exception:
-            logger.warning("docker_unavailable", task_id=task_id, exc_info=False)
-            sandbox = LocalSandbox()
+        # Use LocalSandbox (Docker sandbox requires pre-built image on VM)
+        sandbox = LocalSandbox()
 
         registry = _get_registry()
         orch = AgentOrchestrator(registry, sandbox)
@@ -46,9 +41,18 @@ def run_agent_task(self, task_id: str, prompt: str, max_iterations: int = 50):
                 task_id=task_id, prompt=prompt, max_iterations=max_iterations
             )
             tokens = final.get("tokens_used", 0)
+            # Extract final answer from last AI message
+            result = ""
+            for msg in reversed(final.get("messages", [])):
+                if hasattr(msg, "content") and msg.content and not hasattr(msg, "tool_calls"):
+                    result = msg.content
+                    break
+                if not hasattr(msg, "tool_calls") and hasattr(msg, "content") and msg.content:
+                    result = msg.content
+                    break
             async with async_session() as db:
                 svc = TaskService(db)
-                await svc.complete_agent_run(run.id, tokens_used=tokens)
+                await svc.complete_agent_run(run.id, tokens_used=tokens, result_summary=result[:5000])
             await sandbox.destroy(task_id)
             logger.info("agent_task_completed", task_id=task_id, tokens_used=tokens)
         except Exception as e:

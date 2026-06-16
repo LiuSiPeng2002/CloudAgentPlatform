@@ -83,12 +83,15 @@ class TaskService:
         run_id: uuid.UUID,
         tokens_used: int = 0,
         error_message: str | None = None,
+        result_summary: str | None = None,
     ) -> AgentRun:
         run = await self.db.get(AgentRun, run_id)
         if run is None:
             raise TaskNotFoundError(f"AgentRun {run_id} not found")
         run.tokens_used = tokens_used
         run.completed_at = datetime.now(UTC)
+        if result_summary:
+            run.langgraph_state = {"result": result_summary}
         if error_message:
             run.status = RunStatus.FAILED
             run.error_message = error_message
