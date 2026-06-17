@@ -104,6 +104,10 @@ PYTHONPATH=. uv run python src/ui/app.py
 # 打开 http://localhost:7860
 ```
 
+**效果**
+
+![image-20260617131920747](img/image-20260617131920747.png)
+
 **方式 B：CLI 直接运行**
 
 ```bash
