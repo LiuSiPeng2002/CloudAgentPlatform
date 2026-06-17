@@ -10,7 +10,7 @@
    PARAM	VALUE
     base_url (OpenAI)	https://api.deepseek.com
     base_url (Anthropic)	https://api.deepseek.com/anthropic
-    api_key	sk-8bd53826e2694c37988acb3af30b3db0
+    api_key	"xxxxxxxxxxxxxxxxxxxxxxxxxxx"
     model*	deepseek-v4-flash
             deepseek-v4-pro
             deepseek-chat (将于 2026/07/24 弃用)

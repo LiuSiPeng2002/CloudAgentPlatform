@@ -67,18 +67,21 @@ CUSTOM_CSS = """
     min-height: 200px;
     max-height: 500px;
     overflow-y: auto;
-    color: #cdd6f4;
+    color: #e6e9f0;
     font-size: 0.88rem;
     line-height: 1.6;
 }
-.output-panel .thinking { color: #a6adc8; }
+.output-panel .thinking { color: #e0e4f0; }
 .output-panel .tool-call {
     background: #1e1e2e;
     border-left: 3px solid #89b4fa;
     padding: 0.5rem 0.8rem;
     margin: 0.6rem 0;
     border-radius: 0 8px 8px 0;
+    color: #f5f5fa;
 }
+.output-panel .tool-call strong { color: #89b4fa; }
+.output-panel .tool-call code { color: #fab387; }
 .output-panel .tool-result {
     color: #a6e3a1;
     font-family: 'JetBrains Mono', 'Cascadia Code', monospace;
@@ -88,14 +91,29 @@ CUSTOM_CSS = """
 
 /* Result panel */
 .result-panel {
-    background: linear-gradient(135deg, #1e1e2e 0%, #181825 100%);
+    background: #1c1c2c;
     border: 1px solid #a6e3a1;
     border-radius: 12px;
     padding: 1.2rem;
-    color: #cdd6f4;
-    line-height: 1.7;
+    color: #ffffff;
+    line-height: 1.8;
     min-height: 120px;
+    font-size: 0.92rem;
+    box-shadow: 0 0 20px rgba(166, 227, 161, 0.08);
 }
+.result-panel h1, .result-panel h2 { color: #ffffff !important; font-size: 1.3rem; border-bottom: 1px solid #313244; padding-bottom: 0.4rem; }
+.result-panel h3 { color: #a6e3a1 !important; font-size: 1.1rem; }
+.result-panel h4 { color: #89b4fa !important; }
+.result-panel strong { color: #fab387; font-weight: 700; }
+.result-panel em { color: #cba6f7; }
+.result-panel code { color: #f9e2af; background: #313244; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+.result-panel pre { color: #ffffff; background: #11111b; padding: 1rem; border-radius: 8px; border: 1px solid #313244; }
+.result-panel p { color: #f0f0ff; margin: 0.6rem 0; }
+.result-panel ul, .result-panel ol { color: #f0f0ff; }
+.result-panel li { margin: 0.3rem 0; }
+.result-panel li::marker { color: #89b4fa; }
+.result-panel blockquote { border-left: 3px solid #cba6f7; padding-left: 1rem; color: #d4d8f0; margin: 0.6rem 0; }
+.result-panel a { color: #89b4fa; }
 
 /* Buttons */
 .primary-btn {
@@ -219,14 +237,23 @@ def _build_tools(parts):
 def _build_result(text):
     if not text:
         return ""
+    # Escape HTML
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    # Markdown-like formatting
-    text = text.replace("\n\n", "</p><p>").replace("\n", "<br>")
-    text = f"<p>{text}</p>"
+    # Convert markdown-like formatting to HTML
     # Bold
     import re
     text = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', text)
-    return f'<div class="result-panel"><h3 style="color:#a6e3a1;margin-top:0;">📊 执行结果</h3>{text}</div>'
+    # Inline code
+    text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
+    # Code blocks
+    text = re.sub(r'```(\w*)\n?(.*?)```', r'<pre>\2</pre>', text, flags=re.DOTALL)
+    # Headings
+    text = re.sub(r'(?m)^### (.+)', r'<h4>\1</h4>', text)
+    text = re.sub(r'(?m)^## (.+)', r'<h3>\1</h3>', text)
+    # Paragraphs
+    paragraphs = text.split('\n\n')
+    formatted = ''.join(f'<p>{p.replace(chr(10), "<br>")}</p>' for p in paragraphs if p.strip())
+    return f'<div class="result-panel"><h3 style="color:#a6e3a1;margin-top:0;">📊 执行结果</h3>{formatted}</div>'
 
 
 # ── UI Layout ─────────────────────────────────────────────────
